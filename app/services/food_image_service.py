@@ -6,10 +6,18 @@ import torch
 import torch.nn as nn
 from PIL import Image
 from torchvision import transforms
+from huggingface_hub import hf_hub_download
 
 
 # ==========================================
-# 1. MODEL ARCHITECTURE
+# 1. HUGGING FACE CONFIGURATION
+# ==========================================
+
+HF_REPO_ID = "mvb999/glucocare-ai-models"
+
+
+# ==========================================
+# 2. MODEL ARCHITECTURE
 # ==========================================
 
 class ResidualBlock(nn.Module):
@@ -71,7 +79,7 @@ class ResidualBlock(nn.Module):
 
 
 # ==========================================
-# 2. CUSTOM CNN V2
+# 3. CUSTOM CNN V2
 # ==========================================
 
 class IndianFoodCNNV2(nn.Module):
@@ -135,33 +143,47 @@ class IndianFoodCNNV2(nn.Module):
 
 
 # ==========================================
-# 3. FOOD IMAGE RECOGNITION SERVICE
+# 4. FOOD IMAGE RECOGNITION SERVICE
 # ==========================================
 
 class FoodImageService:
 
     def __init__(self):
 
-        # Project root:
-        # type1_diabetes_project/
-
-        self.project_root = Path(__file__).resolve().parents[2]
-
-        self.model_path = (
-            self.project_root
-            / "models"
-            / "indian_food_cnn_v2.pth"
-        )
-
-        self.config_path = (
-            self.project_root
-            / "models"
-            / "model_config.json"
-        )
-
         self.device = torch.device("cpu")
 
-        # Check files
+        # ----------------------------------
+        # Download model from Hugging Face
+        # ----------------------------------
+
+        print("Downloading Food CNN model from Hugging Face...")
+
+        self.model_path = Path(
+            hf_hub_download(
+                repo_id=HF_REPO_ID,
+                filename="indian_food_cnn_v2.pth",
+                repo_type="model"
+            )
+        )
+
+        # ----------------------------------
+        # Download model configuration
+        # ----------------------------------
+
+        print("Downloading Food CNN configuration...")
+
+        self.config_path = Path(
+            hf_hub_download(
+                repo_id=HF_REPO_ID,
+                filename="model_config.json",
+                repo_type="model"
+            )
+        )
+
+        # ----------------------------------
+        # Check downloaded files
+        # ----------------------------------
+
         if not self.model_path.exists():
             raise FileNotFoundError(
                 f"Model not found: {self.model_path}"
@@ -172,31 +194,53 @@ class FoodImageService:
                 f"Configuration not found: {self.config_path}"
             )
 
+        # ----------------------------------
         # Load configuration
-        with open(self.config_path, "r", encoding="utf-8") as file:
+        # ----------------------------------
+
+        with open(
+            self.config_path,
+            "r",
+            encoding="utf-8"
+        ) as file:
+
             self.config = json.load(file)
 
         self.class_names = self.config["class_names"]
         self.image_size = self.config["image_size"]
 
+        # ----------------------------------
         # Create model
+        # ----------------------------------
+
         self.model = IndianFoodCNNV2(
             num_classes=len(self.class_names)
         )
 
+        # ----------------------------------
         # Load trained weights
+        # ----------------------------------
+
         try:
+
             checkpoint = torch.load(
                 self.model_path,
                 map_location=self.device,
                 weights_only=True
             )
+
         except TypeError:
+
             # Compatibility with older PyTorch versions
+
             checkpoint = torch.load(
                 self.model_path,
                 map_location=self.device
             )
+
+        # ----------------------------------
+        # Validate checkpoint
+        # ----------------------------------
 
         if "model_state_dict" not in checkpoint:
             raise ValueError(
@@ -218,6 +262,10 @@ class FoodImageService:
                 "Image size in checkpoint and config do not match"
             )
 
+        # ----------------------------------
+        # Load model weights
+        # ----------------------------------
+
         self.model.load_state_dict(
             checkpoint["model_state_dict"]
         )
@@ -225,16 +273,23 @@ class FoodImageService:
         self.model.to(self.device)
         self.model.eval()
 
-        # Same preprocessing used during V2 validation/testing
+        # ----------------------------------
+        # Image preprocessing
+        # ----------------------------------
+
         self.transform = transforms.Compose([
+
             transforms.Resize(
                 (self.image_size, self.image_size)
             ),
+
             transforms.ToTensor(),
+
             transforms.Normalize(
                 mean=self.config["normalization_mean"],
                 std=self.config["normalization_std"]
             )
+
         ])
 
         print("Indian Food CNN V2 loaded successfully!")
@@ -242,7 +297,7 @@ class FoodImageService:
         print("Number of classes:", len(self.class_names))
 
     # ======================================
-    # 4. PREDICT FOOD FROM IMAGE
+    # 5. PREDICT FOOD FROM IMAGE
     # ======================================
 
     def predict(self, image: Image.Image, top_k=3):
@@ -259,6 +314,7 @@ class FoodImageService:
         image = image.convert("RGB")
 
         image_tensor = self.transform(image)
+
         image_tensor = image_tensor.unsqueeze(0).to(self.device)
 
         with torch.inference_mode():
@@ -270,7 +326,10 @@ class FoodImageService:
                 dim=1
             )
 
-            k = min(max(1, int(top_k)), len(self.class_names))
+            k = min(
+                max(1, int(top_k)),
+                len(self.class_names)
+            )
 
             top_probabilities, top_indices = torch.topk(
                 probabilities,
@@ -286,21 +345,33 @@ class FoodImageService:
         ):
 
             predictions.append({
+
                 "food_name": self.class_names[index],
-                "confidence": round(probability * 100, 2)
+
+                "confidence": round(
+                    probability * 100,
+                    2
+                )
+
             })
 
         return {
+
             "predicted_food": predictions[0]["food_name"],
+
             "confidence": predictions[0]["confidence"],
+
             "top_predictions": predictions,
+
             "requires_user_confirmation": True,
+
             "automatically_saved": False
+
         }
 
 
 # ==========================================
-# 5. SINGLETON INSTANCE
+# 6. SINGLETON INSTANCE
 # ==========================================
 
 food_image_service = FoodImageService()
