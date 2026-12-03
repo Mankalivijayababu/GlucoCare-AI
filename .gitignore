@@ -69,3 +69,5 @@ app/services/*.ics
 
 # Local nutrition reference document
 /data/nutrition/IFCT2017.pdf
+
+!models/glucose_metadata.npz

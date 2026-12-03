@@ -24,15 +24,13 @@ class GlucosePredictor:
     def __init__(
         self,
         model_path="models/glucose_lstm.keras",
-        data_path="data/processed/glucose_sequences.npz",
+        data_path="models/glucose_metadata.npz",
     ):
         model_path = Path(model_path)
         data_path = Path(data_path)
 
         if not model_path.exists():
             raise FileNotFoundError(f"Model not found: {model_path}")
-        if not data_path.exists():
-            raise FileNotFoundError(f"Preprocessing data not found: {data_path}")
 
         with np.load(data_path, allow_pickle=False) as data:
             self.feature_names = tuple(
