@@ -1,0 +1,51 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+
+# Data and datasets
+data/raw/
+data/food_images/
+data/food_images_duplicates_review/
+data/processed/*
+!data/processed/.gitkeep
+
+# Reports: keep source documentation, exclude generated outputs
+reports/*.csv
+reports/*.json
+
+# Model files
+models/*
+!models/.gitkeep
+!models/glucose_lstm.keras
+!models/indian_food_cnn_v2.pth
+!models/model_config.json
+
+# Local test images
+test_food_images/
+
+# Local testing and inspection scripts
+test_*.py
+inspect_*.py
+find_ifct_cereals.py
+generate_test_history.py
+
+# Archives and backups
+*.zip
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# System files
+.DS_Store
+Thumbs.db

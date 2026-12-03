@@ -1,0 +1,71 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+
+# Datasets
+data/raw/
+data/food_images/
+data/food_images_duplicates_review/
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated reports
+reports/*.csv
+reports/*.json
+
+# Required application models
+models/*
+!models/.gitkeep
+!models/glucose_lstm.keras
+!models/indian_food_cnn_v2.pth
+!models/model_config.json
+
+# Local test images
+test_food_images/
+
+# Archives and backups
+*.zip
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Generated research outputs
+reports/**/*.csv
+reports/**/*.json
+
+# Root-level experimental and local test scripts
+/test_*.py
+/inspect_*.py
+/find_ifct_cereals.py
+/generate_test_history.py
+/model_evaluation.py
+
+# Unrelated local calendar file
+app/services/*.ics
+
+# Local code snapshots and test payloads
+/food_module_code.txt
+/sample_glucose_request.json
+
+# Unused default frontend assets
+/frontend/src/assets/react.svg
+/frontend/src/assets/vite.svg
+/frontend/src/assets/hero.png
+
+# Local nutrition reference document
+/data/nutrition/IFCT2017.pdf
