@@ -9,6 +9,7 @@ from app.api.blood_pressure import router as blood_pressure_router
 from app.api.food_logs import router as food_logs_router
 from app.api.dashboard import router as dashboard_router
 from app.api.glucose_dataset import router as glucose_dataset_router
+import os
 
 from app.api.auth import router as auth_router, get_current_user
 from app.services.mongodb import (
@@ -46,17 +47,22 @@ app = FastAPI(
 )
 
 # ADD CORS HERE
+frontend_origins = os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173"
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
+        origin.strip()
+        for origin in frontend_origins.split(",")
+        if origin.strip()
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # Your existing request models, endpoints and router registrations
 # remain unchanged.
